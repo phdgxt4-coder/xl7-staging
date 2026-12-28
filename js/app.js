@@ -1223,7 +1223,7 @@
  document.addEventListener("DOMContentLoaded", function () {
  var open=document.getElementById("btn-newroom"), sheet=document.getElementById("room-sheet"), close=document.getElementById("room-close"), btn=document.getElementById("room-create"), out=document.getElementById("room-out");
  if(!open||!sheet||!btn) return;
- open.addEventListener("click", function(){ sheet.classList.remove("hidden"); });
+ open.addEventListener("click", function(){ var ms=document.getElementById("more-sheet"); if(ms) ms.classList.add("hidden"); sheet.classList.remove("hidden"); out.textContent=""; });
  if(close) close.addEventListener("click", function(){ sheet.classList.add("hidden"); });
  btn.addEventListener("click", async function(){
  var nm=(document.getElementById("room-name").value||"").trim();
