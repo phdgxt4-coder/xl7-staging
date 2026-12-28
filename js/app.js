@@ -92,6 +92,20 @@
 
  /* ---------------- auth boot ---------------- */
  async function boot() {
+ /* rooms */
+ var ROOM_SLUG = (function () {
+ var m = String(location.pathname || "").match(//r/([A-Za-z0-9_-]+)/);
+ return m ? m[1].toLowerCase() : null;
+ })();
+ S.room = 1;
+ function XL7R(fn, args) { var a = args ? Object.assign({}, args) : {}; a.p_room = S.room || 1; return sb.rpc(fn, a); }
+ window.XL7R = XL7R;
+ function RP(p) { return "rooms/" + (S.room || 1) + "/" + String(p || "").replace(/^/+/, ""); }
+ window.XL7RP = RP;
+ async function resolveRoom() { if (!ROOM_SLUG) { S.room = 1; return true; } try { var q = await sb.rpc("room_by_slug", { p_slug: ROOM_SLUG }); if (q.data && q.data.ok) { S.room = q.data.room; S.roomName = q.data.name || ""; return true; } } catch (e) { } return false; }
+
+ var roomOk = await resolveRoom();
+ if (!roomOk) { show("gate"); return; }
  var res = await sb.auth.getSession();
  S.session = res.data.session;
  if (!S.session) {
@@ -103,7 +117,7 @@
  }
  S.session = anon.data.session;
  }
- var st = await sb.rpc('site_state');
+ var st = await XL7R('site_state');
  S.state = st.data || {};
  show('gate');
  if (S.state.member) {
@@ -123,7 +137,7 @@
  var btn = $('pass-btn');
  btn.disabled = true; btn.textContent = '…';
  setErr('gate-error', '');
- var r = await sb.rpc('check_pass', { p_pass: pw, p_device: DEVICE });
+ var r = await XL7R('check_pass', { p_pass: pw, p_device: DEVICE });
  btn.disabled = false; btn.textContent = 'دخول';
  if (r.error) { setErr('gate-error', 'في مشكلة في الاتصال. جرّب تاني.'); return; }
  var d = r.data || {};
@@ -166,7 +180,7 @@
  if (code.length < 6) { setErr('reg-error', 'الكود ٦ حروف أو أرقام على الأقل'); return; }
  if (code !== code2) { setErr('reg-error', 'الكودين مش زي بعض'); return; }
  var b = $('reg-btn'); b.disabled = true; b.textContent = '…';
- var r = await sb.rpc('claim_seat', { p_pass: S.pass, p_name: name, p_code: code, p_device: DEVICE });
+ var r = await XL7R('claim_seat', { p_pass: S.pass, p_name: name, p_code: code, p_device: DEVICE });
  b.disabled = false; b.textContent = 'احجز مقعدي';
  if (r.error) { setErr('reg-error', 'في مشكلة في الاتصال. جرّب تاني.'); return; }
  var d = r.data || {};
@@ -192,7 +206,7 @@
  setErr('rc-error', '');
  if (!name || !code) { setErr('rc-error', 'اكتب الاسم والكود'); return; }
  var b = $('rc-btn'); b.disabled = true; b.textContent = '…';
- var r = await sb.rpc('reclaim_seat', { p_pass: S.pass, p_name: name, p_code: code, p_device: DEVICE });
+ var r = await XL7R('reclaim_seat', { p_pass: S.pass, p_name: name, p_code: code, p_device: DEVICE });
  b.disabled = false; b.textContent = 'ادخل';
  if (r.error) { setErr('rc-error', 'في مشكلة في الاتصال. جرّب تاني.'); return; }
  var d = r.data || {};
@@ -216,10 +230,10 @@
 
  async function enterChat() {
  if (S.ready) { show('chat'); return; }
- var st = await sb.rpc('site_state');
+ var st = await XL7R('site_state');
  S.state = st.data || {};
  S.seat = S.state.seat || S.seat;
- var mem = await sb.rpc('members');
+ var mem = await XL7R('members');
  S.members = Array.isArray(mem.data) ? mem.data : [];
  var me = S.members.filter(function (m) { return m.seat === S.seat; })[0];
  if (me && me.name) S.name = me.name;
@@ -628,10 +642,10 @@
  }
  var ext = (file.name.match(/\.[a-z0-9]{1,6}$/i) || [''])[0] || '';
  var base = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
- var path = 'chat/' + base + ext;
+ var path = RP('chat/' + base + ext);
  var thumbPath = null;
  if (thumbInfo && thumbInfo.blob) {
- thumbPath = 'chat/t-' + base + '.webp';
+ thumbPath = RP('chat/t-' + base + '.webp');
  try {
  var tr = await sb.storage.from('media').upload(thumbPath, thumbInfo.blob, { cacheControl: '31536000', upsert: false, contentType: 'image/webp' });
  if (tr.error) thumbPath = null;
@@ -797,7 +811,7 @@
  async function setWallpaper(w) {
  /* the settings row may not exist yet, so the server writes it with an upsert:
  the choice then survives a lock, a reload, a cleared cache and another device */
- var r = await sb.rpc('set_wall', { p_wall: w });
+ var r = await XL7R('set_wall', { p_wall: w });
  if (r.error) {
  r = await sb.from('chat_settings').update({
  wallpaper: w, updated_at: new Date().toISOString(), updated_by: S.seat
@@ -892,7 +906,7 @@
  if (!file) return;
  var f = await compressWall(file);
  var ext = (f.name.match(/\.[a-z0-9]{1,6}$/i) || ['.jpg'])[0];
- var path = 'wallpapers/' + Date.now() + ext;
+ var path = RP('wallpapers/' + Date.now() + ext);
  toast('جارٍ رفع الصورة…');
  var up = await sb.storage.from('media').upload(path, f, { cacheControl: '31536000', upsert: true });
  if (up.error) { toast('الرفع فشل'); return; }
