@@ -94,7 +94,7 @@
  async function boot() {
  /* rooms */
  var ROOM_SLUG = (function () {
- var m = String(location.pathname || "").match(/\/([A-Za-z0-9_-]+)/);
+ var m = String(location.pathname || "").match(/\/r\/([A-Za-z0-9_-]+)\/?$/);
  return m ? m[1].toLowerCase() : null;
  })();
  S.room = 1;
@@ -370,7 +370,7 @@
  var b = el('button', 'dl-btn');
  b.type = 'button';
  b.setAttribute('aria-label', 'تحميل');
- b.innerHTML = ' ';
+ b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg>';
  b.addEventListener('click', function (e) {
  e.preventDefault();
  e.stopPropagation();
@@ -439,7 +439,7 @@
  var play = el('button', 'video-play');
  play.type = 'button';
  play.setAttribute('aria-label', 'تشغيل');
- play.innerHTML = ' ';
+ play.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
  play.addEventListener('click', function (e) {
  e.stopPropagation();
  v.play();
@@ -473,8 +473,8 @@
  a.href = fu || '#';
  a.target = '_blank';
  a.rel = 'noopener';
- a.innerHTML = ' ' + escapeHtml(m.media_name || 'ملف') + ' ' +
- ' ' + humanSize(m.media_size) + ' ';
+ a.innerHTML = '<span class="fc-name">' + escapeHtml(m.media_name || 'ملف') + '</span>' +
+ '<span class="fc-size">' + humanSize(m.media_size) + '</span>';
  var frow = el('div', 'file-row');
  frow.appendChild(a);
  frow.appendChild(dlButton(fu, dlName(m, fu), m));
@@ -494,7 +494,7 @@
 
  function escapeHtml(s) {
  return String(s).replace(/[&<>"']/g, function (c) {
- return ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' })[c];
+ return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
  });
  }
 
@@ -860,7 +860,7 @@
  var chip = el('button', 'wall-chip' + (curId === t.id ? ' active' : ''));
  chip.type = 'button';
  chip.setAttribute('aria-label', t.name);
- chip.innerHTML = ' ' +
+ chip.innerHTML = '<span class="wc-bg" style="background-image:' + t.wall + '"></span>' +
  ' ' +
  ' ' + t.name + ' ';
  chip.addEventListener('click', function () { setWallpaper({ type: 'theme', id: t.id }); });
@@ -876,7 +876,7 @@
  saved.forEach(function (w) {
  var chip = el('button', 'wall-chip' + (cur.path === w.path ? ' active' : ''));
  chip.type = 'button';
- chip.innerHTML = ' صورتي ';
+ chip.innerHTML = '<span class="wc-bg"></span><span class="wc-name">صورتي</span>';
  mine.appendChild(chip);
  signedUrl(w.path).then(function (u) {
  var bg = chip.querySelector('.wc-bg');
