@@ -1,26 +1,26 @@
 /* Xl7 service worker — push + lightweight offline shell */
-var CACHE = 'xl7-shell-v138';
+var CACHE = 'xl7-shell-v142';
 var PRECACHE = [
   './',
   './index.html',
-  './css/app.css?v=138',
-  './css/theme.css?v=138',
-  './css/msg.css?v=138',
-  './css/theme-polish.css?v=138',
-  './css/instant.css?v=138',
-  './css/polish.css?v=138',
-  './css/screens.css?v=138',
-  './css/perf.css?v=138',
-  './css/contract.css?v=138',
-  './js/supabase.js?v=138',
-  './js/themes.js?v=138',
-  './js/push.js?v=138',
-  './js/progress.js?v=138',
-  './js/call.js?v=138',
-  './js/msg.js?v=138',
-  './js/app.js?v=138',
-  './js/instant-send.js?v=138',
-  './js/games.js?v=138',
+  './css/app.css?v=142',
+  './css/theme.css?v=142',
+  './css/msg.css?v=142',
+  './css/theme-polish.css?v=142',
+  './css/instant.css?v=142',
+  './css/polish.css?v=142',
+  './css/screens.css?v=142',
+  './css/perf.css?v=142',
+  './css/contract.css?v=142',
+  './js/supabase.js?v=142',
+  './js/themes.js?v=142',
+  './js/push.js?v=142',
+  './js/progress.js?v=142',
+  './js/call.js?v=142',
+  './js/msg.js?v=142',
+  './js/app.js?v=142',
+  './js/instant-send.js?v=142',
+  './js/games.js?v=142',
   './manifest.webmanifest'
 ];
 
@@ -46,7 +46,7 @@ self.addEventListener('fetch', function (event) {
   if (url.pathname.startsWith('/api/')) return;
   if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname === '/' || url.pathname.endsWith('/') || url.pathname.startsWith('/games/')) {
     event.respondWith(
-      fetch(req).then(function (res) {
+      fetch(req, { cache: 'reload' }).then(function (res) {
         if (res && res.ok) {
           var copy = res.clone();
           caches.open(CACHE).then(function (c) { c.put(req, copy); });
