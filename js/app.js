@@ -94,13 +94,13 @@
  async function boot() {
  /* rooms */
  var ROOM_SLUG = (function () {
- var m = String(location.pathname || "").match(//r/([A-Za-z0-9_-]+)/);
+ var m = String(location.pathname || "").match(/\/([A-Za-z0-9_-]+)/);
  return m ? m[1].toLowerCase() : null;
  })();
  S.room = 1;
  function XL7R(fn, args) { var a = args ? Object.assign({}, args) : {}; a.p_room = S.room || 1; return sb.rpc(fn, a); }
  window.XL7R = XL7R;
- function RP(p) { return "rooms/" + (S.room || 1) + "/" + String(p || "").replace(/^/+/, ""); }
+ function RP(p) { return "rooms/" + (S.room || 1) + "/" + String(p || "").replace(/^\//, ""); }
  window.XL7RP = RP;
  async function resolveRoom() { if (!ROOM_SLUG) { S.room = 1; return true; } try { var q = await sb.rpc("room_by_slug", { p_slug: ROOM_SLUG }); if (q.data && q.data.ok) { S.room = q.data.room; S.roomName = q.data.name || ""; return true; } } catch (e) { } return false; }
 
@@ -1235,7 +1235,7 @@
  var r=await sb.rpc("create_room",{p_pass:own,p_name:nm,p_room_pass:pw,p_device:DEVICE});
  btn.disabled=false;
  if(!r.data||!r.data.ok){ out.textContent=(r.data&&r.data.error)||"err"; return; }
- out.textContent=location.origin+"/r/"+r.data.slug+"  |  "+pw;
+ var _b=location.pathname.indexOf("/r/")>=0?location.pathname.split("/r/")[0]:location.pathname.replace(/index[.]html$/,""); if(_b.slice(-1)!=="/")_b+="/"; out.textContent=location.origin+_b+"r/"+r.data.slug+"  |  "+pw;
  });
  });
 })();
