@@ -642,6 +642,7 @@
     atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
   }
   function scrollLatest() {
+    if (window.__xl7JumpUntil && Date.now() < window.__xl7JumpUntil) return;
     var box = $('messages');
     box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
     markRead();
@@ -650,12 +651,29 @@
   M.atBottom = function () { return atBottom; };
 
   function jumpTo(id) {
-    var row = document.querySelector('.row[data-id="' + id + '"]');
-    if (!row) { toast('الرسالة دي مش في التحميل الحالي'); return; }
-    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    var box = $('messages');
+    if (!box) return;
+    var row = box.querySelector('.row[data-id="' + id + '"]');
+    if (!row) { toast('Ø§ÙØ±Ø³Ø§ÙØ© Ø¯Ù ÙØ´ ÙÙ Ø§ÙØªØ­ÙÙÙ Ø§ÙØ­Ø§ÙÙ'); return; }
+    window.__xl7JumpUntil = Date.now() + 2200;
+    var place = function () {
+      var rb = row.getBoundingClientRect();
+      var bb = box.getBoundingClientRect();
+      var target = box.scrollTop + (rb.top - bb.top) - (bb.height / 2 - rb.height / 2);
+      var max = box.scrollHeight - box.clientHeight;
+      box.scrollTop = Math.max(0, Math.min(target, max));
+    };
+    box.style.setProperty('scroll-behavior', 'auto', 'important');
+    place();
+    setTimeout(place, 90);
+    setTimeout(place, 340);
+    setTimeout(function () { box.style.removeProperty('scroll-behavior'); window.__xl7JumpUntil = 0; }, 1600);
+    row.classList.remove('flash');
+    void row.offsetWidth;
     row.classList.add('flash');
-    setTimeout(function () { row.classList.remove('flash'); }, 1500);
+    setTimeout(function () { row.classList.remove('flash'); }, 2200);
   }
+
   M.jumpTo = jumpTo;
 
   /* ---------------- unread divider + pinned bar ---------------- */
