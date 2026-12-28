@@ -1219,5 +1219,24 @@
  wire();
  boot();
  });
+ /* room creation: owner only, behind the room-1 password */
+ document.addEventListener("DOMContentLoaded", function () {
+ var open=document.getElementById("btn-newroom"), sheet=document.getElementById("room-sheet"), close=document.getElementById("room-close"), btn=document.getElementById("room-create"), out=document.getElementById("room-out");
+ if(!open||!sheet||!btn) return;
+ open.addEventListener("click", function(){ sheet.classList.remove("hidden"); });
+ if(close) close.addEventListener("click", function(){ sheet.classList.add("hidden"); });
+ btn.addEventListener("click", async function(){
+ var nm=(document.getElementById("room-name").value||"").trim();
+ var pw=(document.getElementById("room-pass").value||"").trim();
+ var own=(document.getElementById("room-owner").value||"").trim();
+ out.textContent="...";
+ if(pw.length<6){ out.textContent="pw6"; return; }
+ btn.disabled=true;
+ var r=await sb.rpc("create_room",{p_pass:own,p_name:nm,p_room_pass:pw,p_device:DEVICE});
+ btn.disabled=false;
+ if(!r.data||!r.data.ok){ out.textContent=(r.data&&r.data.error)||"err"; return; }
+ out.textContent=location.origin+"/r/"+r.data.slug+"  |  "+pw;
+ });
+ });
 })();
 
