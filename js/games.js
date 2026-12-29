@@ -550,6 +550,7 @@
   G.openHub = openHub;
   G.back = back;
 
+
   /* ---------------- rooms + invite link ---------------- */
   (function () {
     var Q = new URLSearchParams(location.search);
@@ -564,32 +565,47 @@
       return Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
     }
     function ensureRoom() {
-      if (!G2().room) {
-        G2().room = rid();
-        G2().roomT = Date.now();
-      }
+      if (!G2().room) { G2().room = rid(); G2().roomT = Date.now(); }
     }
     function inviteLink(id) {
       ensureRoom();
       return location.origin + location.pathname + '?g=' + encodeURIComponent(id) + '&r=' + G2().room + '&t=' + G2().roomT;
+    }
+    function inGame() {
+      var hub = document.getElementById('games-hub');
+      var stage = document.getElementById('game-stage');
+      var wrap = document.getElementById('dg-frame-wrap') || document.getElementById('g3d-frame-wrap');
+      if (wrap) return true;
+      if (hub && !hub.classList.contains('hidden')) return false;
+      if (stage && !stage.classList.contains('hidden') && G2().current) return true;
+      return false;
+    }
+    function toast(t) {
+      try { if (window.XL7App && XL7App.toast) { XL7App.toast(t); return; } } catch (e) {}
+      var n = document.createElement('div');
+      n.textContent = t;
+      n.style.cssText = 'position:fixed;z-index:95;left:50%;bottom:40px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#f3e6c4;padding:10px 16px;border-radius:999px;font-size:13px';
+      document.body.appendChild(n);
+      setTimeout(function () { n.remove(); }, 2200);
     }
     function sendInvite(id) {
       var link = inviteLink(id);
       var S = window.XL7 || {};
       var names = { draw: 'ارسم وخمّن', xo: 'إكس أو', flight: 'محاكي الطيران', duel: 'قتال 1 ضد 1', shooter: 'حرب 3D' };
       var body = 'تعالى نلعب ' + (names[id] || 'لعبة') + ': ' + link;
-      try {
-        S.sb.from('messages').insert({
-          seat: S.seat, author_uid: S.session.user.id, author_name: S.name,
-          kind: 'text', body: body
-        }).then(function (r) {
-          if (r && r.error) { if (S.toast) S.toast('اللينك مبعتش'); }
-          else { if (S.toast) S.toast('اللينك اتبعت في الشات'); }
-        });
-      } catch (e) {}
+      if (!S.sb || !S.session || !S.session.user) { toast('مش قادر أبعت اللينك'); return; }
+      S.sb.from('messages').insert({
+        seat: S.seat, author_uid: S.session.user.id, author_name: S.name,
+        kind: 'text', body: body
+      }).select('id').then(function (r) {
+        if (r && r.error) { toast('اللينك مبعتش'); return; }
+        if (r && Array.isArray(r.data) && !r.data.length) { toast('اللينك مبعتش'); return; }
+        toast('اللينك اتبعت في الشات');
+      }, function () { toast('اللينك مبعتش'); });
     }
     function addInviteBtn(id) {
       if (document.getElementById('xl7-invite-btn')) return;
+      if (!inGame()) return;
       var b = document.createElement('button');
       b.id = 'xl7-invite-btn';
       b.type = 'button';
@@ -604,20 +620,16 @@
     }
     document.addEventListener('click', function (e) {
       var t = e.target && e.target.closest ? e.target.closest('.game-card') : null;
-      setTimeout(function () {
-        var g = G2();
-        if (g.current && !document.getElementById('xl7-invite-btn')) { addInviteBtn(g.current); }
-        if (!g.current) removeInviteBtn();
-      }, 300);
+      if (!t) { setTimeout(function () { if (!inGame()) removeInviteBtn(); }, 400); return; }
+      setTimeout(function () { if (G2().current) addInviteBtn(G2().current); }, 350);
     }, true);
     window.addEventListener('message', function (ev) {
       var d = ev.data || {};
-      if (d.xl7 === 'dg-close' || d.xl7 === 'game-close') { removeInviteBtn(); }
+      if (d.xl7 === 'dg-close' || d.xl7 === 'game-close') removeInviteBtn();
     });
-    /* deep link: open the invited game once the chat is up */
     if (wantGame) {
       if (wantT && (Date.now() - wantT) > SEVEN_H) {
-        setTimeout(function () { if (window.XL7App && XL7App.toast) XL7App.toast('الغرفة دي اتقفلت — افتح لعبة جديدة'); }, 2500);
+        setTimeout(function () { toast('الغرفة دي اتقفلت — افتح لعبة جديدة'); }, 2500);
       } else {
         var tries = 0;
         var iv = setInterval(function () {
@@ -634,9 +646,9 @@
               else if (wantGame === 'duel' && g.openDuel) g.openDuel();
               else if (wantGame === 'shooter' && g.openShooter) g.openShooter();
               else if (g.openHub) { g.openHub(); setTimeout(function () { var c = document.querySelector('.game-card.g-card-xo'); if (c) c.click(); }, 400); }
-              setTimeout(function () { addInviteBtn(wantGame); }, 800);
+              setTimeout(function () { addInviteBtn(wantGame); }, 900);
             }, 300);
-          } else if (tries > 60) { clearInterval(iv); }
+          } else if (tries > 60) { clearInterval(tries > 60 ? iv : iv); }
         }, 500);
       }
     }
