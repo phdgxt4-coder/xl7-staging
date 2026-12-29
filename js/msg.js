@@ -2044,6 +2044,16 @@
             var __mm = Math.floor(v.duration / 60), __ss = ('0' + Math.round(v.duration % 60)).slice(-2);
             tile.appendChild(el('span', 'gal-dur', __mm + ':' + __ss));
           });
+          v.addEventListener('loadeddata', function () {
+            if (v.poster) return;
+            try {
+              var cv = document.createElement('canvas');
+              cv.width = 320;
+              cv.height = Math.max(1, Math.round(320 * (v.videoHeight || 180) / (v.videoWidth || 320)));
+              cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
+              v.poster = cv.toDataURL('image/jpeg', 0.6);
+            } catch (e) { }
+          });
         } else {
           var img = new Image();
           img.src = u; img.loading = 'lazy'; img.decoding = 'async'; img.alt = '';
