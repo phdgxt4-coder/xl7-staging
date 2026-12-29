@@ -1941,6 +1941,67 @@
     setTimeout(ensureTile, 1500);
     window.XL7Errors = { report: send, open: openErrors };
 
+    /* ---------------- trusted devices (seat 1) ---------------- */
+    function fmtTrust(t) { return String(t || '').slice(0, 16).replace('T', ' '); }
+    function ensureDevicesTile() {
+      if (S.seat !== 1 || document.getElementById('btn-devices')) return;
+      var grid = document.querySelector('#more-sheet .more-grid') || document.querySelector('.more-grid');
+      if (!grid) return;
+      var b = document.createElement('button');
+      b.id = 'btn-devices'; b.type = 'button'; b.className = 'more-tile';
+      b.innerHTML = '<span class="more-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg></span><span class="more-label">الأجهزة</span>';
+      b.addEventListener('click', openDevices);
+      grid.appendChild(b);
+    }
+    function openDevices() {
+      if (!S.pass) {
+        var pw = window.prompt('كلمة السر لعرض الأجهزة');
+        if (!pw) return;
+        S.pass = pw;
+      }
+      var sh = document.getElementById('devices-sheet');
+      if (!sh) {
+        sh = document.createElement('div');
+        sh.id = 'devices-sheet'; sh.className = 'sheet hidden';
+        sh.innerHTML = '<div class="sheet-inner glass"><div class="sheet-head"><h2>الأجهزة والـIPs</h2><button id="devices-close" class="icon-btn" type="button" aria-label="إغلاق">✕</button></div><div id="devices-list" class="errors-list">جارٍ التحميل…</div></div>';
+        document.body.appendChild(sh);
+        sh.querySelector('#devices-close').addEventListener('click', function () { sh.classList.add('hidden'); });
+      }
+      sh.classList.remove('hidden');
+      loadDevices();
+    }
+    function loadDevices() {
+      var list = document.querySelector('#devices-list');
+      if (!list) return;
+      list.textContent = 'جارٍ التحميل…';
+      S.sb.rpc('gate_trust_list', { p_pass: S.pass || '', p_seat: S.seat || 0 }).then(function (r) {
+        if (r.error) { list.textContent = 'مش قادر أجيب القايمة.'; return; }
+        var rows = r.data || [];
+        if (!rows.length) { list.textContent = 'مفيش أجهزة مسجلة.'; return; }
+        list.innerHTML = '';
+        rows.forEach(function (g) {
+          var d = document.createElement('div'); d.className = 'err-row';
+          var head = document.createElement('div'); head.className = 'err-head';
+          head.textContent = (g.kind === 'device' ? 'جهاز' : 'IP') + ' · ' + String(g.short || '');
+          var meta = document.createElement('div'); meta.className = 'err-meta';
+          meta.textContent = 'أول مرة ' + fmtTrust(g.first_seen) + ' · آخر مرة ' + fmtTrust(g.last_seen) + ' · ' + (g.uses || 0) + ' مرة';
+          var del = document.createElement('button');
+          del.type = 'button'; del.className = 'btn ghost'; del.textContent = 'مسح';
+          del.style.marginTop = '6px';
+          del.addEventListener('click', function () {
+            if (!window.confirm('تمسح الصف ده؟')) return;
+            del.disabled = true;
+            S.sb.rpc('gate_trust_forget', { p_pass: S.pass || '', p_id: g.id }).then(function () { loadDevices(); }, function () { del.disabled = false; });
+          });
+          d.appendChild(head); d.appendChild(meta); d.appendChild(del);
+          list.appendChild(d);
+        });
+      }, function () { list.textContent = 'مش قادر أجيب القايمة.'; });
+    }
+    document.addEventListener('click', function () { setTimeout(ensureDevicesTile, 500); }, true);
+    setTimeout(ensureDevicesTile, 1700);
+
+
   /* ---------------- gallery tabs ---------------- */
   (function () {
     var galKind = 'image';
