@@ -239,6 +239,18 @@
     } catch (e) {}
   }
 
+
+  function gIco(id) {
+    var p = {
+      draw: '<path d="M4 20l4-1 9-9-3-3-9 9z"/><path d="M15 6l3 3"/>',
+      xo: '<path d="M4 4l5 5M9 4L4 9"/><circle cx="16.5" cy="16.5" r="3.2"/><path d="M13 4h7v7"/>',
+      flight: '<path d="M2 13l9-2 4-7 2 1-2 6 6 2v2l-6 1-1 5-2 1-1-5-9 1z"/>',
+      duel: '<path d="M5 19l6-6"/><path d="M8 3l9 9-3 3-9-9z"/><path d="M16 14l4 4-2 2-4-4"/>',
+      shooter: '<circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'
+    };
+    return '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (p[id] || p.draw) + '</svg>';
+  }
+
   function openHub() {
     G.current = null;
     closeEmbeddedFrames();
@@ -537,4 +549,97 @@
   G.openDg = openDg;
   G.openHub = openHub;
   G.back = back;
+
+  /* ---------------- rooms + invite link ---------------- */
+  (function () {
+    var Q = new URLSearchParams(location.search);
+    var wantGame = Q.get('g');
+    var wantRoom = Q.get('r');
+    var wantT = parseInt(Q.get('t') || '0', 10);
+    var SEVEN_H = 7 * 3600 * 1000;
+    function G2() { return window.XL7Games || {}; }
+    function rid() {
+      var b = new Uint8Array(6);
+      (window.crypto || window.msCrypto).getRandomValues(b);
+      return Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    }
+    function ensureRoom() {
+      if (!G2().room) {
+        G2().room = rid();
+        G2().roomT = Date.now();
+      }
+    }
+    function inviteLink(id) {
+      ensureRoom();
+      return location.origin + location.pathname + '?g=' + encodeURIComponent(id) + '&r=' + G2().room + '&t=' + G2().roomT;
+    }
+    function sendInvite(id) {
+      var link = inviteLink(id);
+      var S = window.XL7 || {};
+      var names = { draw: 'ارسم وخمّن', xo: 'إكس أو', flight: 'محاكي الطيران', duel: 'قتال 1 ضد 1', shooter: 'حرب 3D' };
+      var body = 'تعالى نلعب ' + (names[id] || 'لعبة') + ': ' + link;
+      try {
+        S.sb.from('messages').insert({
+          seat: S.seat, author_uid: S.session.user.id, author_name: S.name,
+          kind: 'text', body: body
+        }).then(function (r) {
+          if (r && r.error) { if (S.toast) S.toast('اللينك مبعتش'); }
+          else { if (S.toast) S.toast('اللينك اتبعت في الشات'); }
+        });
+      } catch (e) {}
+    }
+    function addInviteBtn(id) {
+      if (document.getElementById('xl7-invite-btn')) return;
+      var b = document.createElement('button');
+      b.id = 'xl7-invite-btn';
+      b.type = 'button';
+      b.textContent = 'إرسال رابط';
+      b.style.cssText = 'position:fixed;z-index:81;inset-inline-start:12px;top:12px;padding:9px 14px;border:0;border-radius:999px;background:rgba(0,0,0,.55);color:#f3e6c4;font:inherit;font-size:13px;backdrop-filter:blur(8px);cursor:pointer';
+      b.addEventListener('click', function () { sendInvite(id); });
+      document.body.appendChild(b);
+    }
+    function removeInviteBtn() {
+      var b = document.getElementById('xl7-invite-btn');
+      if (b) b.remove();
+    }
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('.game-card') : null;
+      setTimeout(function () {
+        var g = G2();
+        if (g.current && !document.getElementById('xl7-invite-btn')) { addInviteBtn(g.current); }
+        if (!g.current) removeInviteBtn();
+      }, 300);
+    }, true);
+    window.addEventListener('message', function (ev) {
+      var d = ev.data || {};
+      if (d.xl7 === 'dg-close' || d.xl7 === 'game-close') { removeInviteBtn(); }
+    });
+    /* deep link: open the invited game once the chat is up */
+    if (wantGame) {
+      if (wantT && (Date.now() - wantT) > SEVEN_H) {
+        setTimeout(function () { if (window.XL7App && XL7App.toast) XL7App.toast('الغرفة دي اتقفلت — افتح لعبة جديدة'); }, 2500);
+      } else {
+        var tries = 0;
+        var iv = setInterval(function () {
+          tries++;
+          var scr = document.querySelector('.screen:not(.hidden)');
+          if (scr && scr.id === 'chat') {
+            clearInterval(iv);
+            var g = G2();
+            if (wantRoom) { g.room = wantRoom; g.roomT = wantT || Date.now(); }
+            if (window.XL7App && XL7App.show) XL7App.show('games');
+            setTimeout(function () {
+              if (wantGame === 'draw' && g.openDg) g.openDg();
+              else if (wantGame === 'flight' && g.openFlight) g.openFlight();
+              else if (wantGame === 'duel' && g.openDuel) g.openDuel();
+              else if (wantGame === 'shooter' && g.openShooter) g.openShooter();
+              else if (g.openHub) { g.openHub(); setTimeout(function () { var c = document.querySelector('.game-card.g-card-xo'); if (c) c.click(); }, 400); }
+              setTimeout(function () { addInviteBtn(wantGame); }, 800);
+            }, 300);
+          } else if (tries > 60) { clearInterval(iv); }
+        }, 500);
+      }
+    }
+  })();
+
 })();
