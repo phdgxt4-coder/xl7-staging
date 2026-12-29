@@ -2,6 +2,7 @@
    expanded emoji reactions, context menu with link actions, search, ticks,
    unread divider, voice notes, and full WhatsApp-style sticker system + studio. */
 (function () {
+  try {
   'use strict';
 
   var M = {};
@@ -2066,5 +2067,6 @@
     renderChunk();
   }
 
+  } catch (e) { window.__msgErr = (e && e.message) + ' | ' + String(e && e.stack || '').split('\n').slice(0,3).join(' << '); }
   window.XL7Msg = M;
 })();
