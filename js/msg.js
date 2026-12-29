@@ -1966,6 +1966,8 @@
     var rows = (r.data || []).filter(function (m) {
       return !m.deleted_all && !((m.hidden_for || []).indexOf(S.seat) >= 0) && m.media_path;
     });
+    var __kind = (window.XL7Gal && XL7Gal.kind()) || 'image';
+    rows = rows.filter(function (m) { return m.kind === __kind; });
     if (!rows.length) { grid.innerHTML = '<p class="sr-empty">لسه مفيش صور ولا فيديوهات</p>'; return; }
     grid.innerHTML = '';
     rows.forEach(function (m) {
@@ -1980,13 +1982,19 @@
           v.src = u; v.preload = 'metadata'; v.muted = true; v.playsInline = true;
           tile.appendChild(v);
           tile.appendChild(el('span', 'gal-play', '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'));
+          v.addEventListener('loadedmetadata', function () {
+            if (!isFinite(v.duration) || !v.duration) return;
+            if (tile.querySelector('.gal-dur')) return;
+            var __mm = Math.floor(v.duration / 60), __ss = ('0' + Math.round(v.duration % 60)).slice(-2);
+            tile.appendChild(el('span', 'gal-dur', __mm + ':' + __ss));
+          });
         } else {
           var img = new Image();
           img.src = u; img.loading = 'lazy'; img.alt = '';
           tile.appendChild(img);
         }
         var open = function () {
-          if (app().openLightbox) app().openLightbox(u, m.kind, app().dlName ? app().dlName(m, u) : (m.media_name || 'file'), m);
+          if (app().openLightbox) app().openLightbox(u, m.kind, app().dlName ? app().dlName(m, u) : (m.media_name || 'file'), m, rows);
         };
         tile.addEventListener('click', open);
         var dl = app().dlButton(u, app().dlName ? app().dlName(m, u) : (m.media_name || 'file'), m);
